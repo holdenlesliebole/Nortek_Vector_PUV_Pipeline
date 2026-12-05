@@ -1,7 +1,7 @@
 # TOR23W MOP586_10m pressure and thermistor cutoffs at 2023-12-25 10:00 UTC
 
 ```catalog-change
-status: pending (built and verified locally 2026-12-03; not pushed; nothing committed)
+status: published 2026-12-05.1
 files:
   - L1/TOR23W/MOP586_10m_processed.mat
   - L2/TOR23W/MOP586_10m_L2.mat
@@ -9,15 +9,15 @@ files:
   - L4/TOR23W/MOP586_10m_L4.mat
   - L4_xspec/TOR23W/xspec.mat
 code_ack:
-  - L1: built from uncommitted edits to L1_raw_to_qc/PUV_raw_process.m, puv_channel_qc.m and new l1_channel_cutoffs.m (the change this entry publishes), plus the empty-beamStep guard; needs HLB acknowledgement and a commit before push
-  - L2: same build; no L2 code changed
-  - L3: same build; shared/prov_applied.m and shared/check_prov.m changed (L1 stamp and check only)
-  - L4: same build; no L4 code changed
-  - L4_xspec: same build; no xspec code changed
+  - L1: built at b1eb0ce with the uncommitted cutoff edits (PUV_raw_process.m, puv_channel_qc.m, new l1_channel_cutoffs.m, the empty-beamStep guard), committed unchanged as cd05773 (every code file last modified before the 2026-12-04T05:54Z build); HLB 2026-12-05
+  - L2: same build as L1; no L2 code changed; HLB 2026-12-05
+  - L3: same build as L1; shared/prov_applied.m and shared/check_prov.m changed (L1 stamp and check only), committed as cd05773; HLB 2026-12-05
+  - L4: same build as L1; no L4 code changed; HLB 2026-12-05
+  - L4_xspec: same build as L1; no xspec code changed; HLB 2026-12-05
 fallback_ack: false
 ```
 
-Not an HLB decision yet: proposed 2026-12-03 from a Paper_2 exploratory check
+Proposed 2026-12-03, accepted by HLB 2026-12-05 (push approved), from a Paper_2 exploratory check
 (`Paper_2/docs/RESULTS_nearbed_followup_2026-11-22.md`, Test 6 and its follow-up). New config fields
 `pInvalidFrom` and `TInvalidFrom`, both 2023-12-25 10:00 UTC. Evidence (config line): in the raw `.sen`
 the 09:00 hour reads 17.49 to 17.52 degC and from 10:00 the thermistor swings -7.00 to 40.98 degC; in the
@@ -48,7 +48,10 @@ How big:
 - Not rebuilt: Altimeter_Pipeline L4_TP_10m, which merges PUV uMean/vMean (moved under 0.6 mm/s on Phase A);
   its Hs/Ub there are already MOP. Paper 1 and Paper 2 sidecars not regenerated.
 
-Backup: `outputs/_pre_tor23w10m_PTcutoff_backup_2026-12-03/` (1.2 GB: L1, L2, L3, L4, xspec). EXPIRES: delete
-once this entry is pushed and verified, and record the deletion here. Raw cache used for the L1 build
+Backup: `outputs/_pre_tor23w10m_PTcutoff_backup_2026-12-03/` (1.2 GB: L1, L2, L3, L4, xspec). Published
+2026-12-05.1 and verified (server sha256 = manifest.csv = local, 5/5, re-read from the server). The backup went
+to the Trash on 2026-12-05; its path, bytes and sha256 are in
+`docs/archive_snapshot_manifests/_pre_tor23w10m_PTcutoff_backup_2026-12-03.csv`. It is the superseded state and
+cannot be regenerated from current code; the server copy it matched is in the 2026-11-19.1 manifest. Raw cache used for the L1 build
 (`raw_cache/TOR23W`, 2.1 GB) was deleted 2026-12-03 after the build; regenerate from
 `/Volumes/group/PUV_data/Vector/Torrey20231114-20240118/MOP586_10m16306/`.

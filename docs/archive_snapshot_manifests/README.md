@@ -37,3 +37,13 @@ once the old column of Paper_1's reflection table is no longer needed.
 
 The removed data is the superseded state; it cannot be regenerated from current code. What
 replaced it is in `CHANGELOG.md` and `docs/catalog_changes/2026-10-13_combined_rebuild.md`.
+
+## Removed 2026-12-05
+
+`_pre_tor23w10m_PTcutoff_backup_2026-12-03` (10 files, 1.2 GB: TOR23W MOP586_10m L1-L4 and xspec before the
+pressure and thermistor cutoff) went to the Trash on 2026-12-05, after catalog 2026-12-05.1 published the
+rebuild and the server copies were verified 5/5. Manifest: `_pre_tor23w10m_PTcutoff_backup_2026-12-03.csv`.
+Also here: `pre_anchoring_altimeter_2026-12-05_manifest.csv` and `pre_anchoring_pass2_altimeter_2026-12-05_manifest.csv`
+(server hashes of the altimeter Processed_HLB files replaced on 2026-12-05, with the server MANIFEST.sha256 and
+README as they stood before: `pre_anchoring_altimeter_2026-12-05_MANIFEST.sha256`,
+`pre_anchoring_pass2_altimeter_2026-12-05_MANIFEST.sha256`, `altimeter_Processed_HLB_README_pre_2026-12-05.md`).
