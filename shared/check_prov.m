@@ -166,6 +166,14 @@ function R = config_refusals(req, P)
         if isfield(A, 'qc_opts') && isstruct(A.qc_opts) && ~isempty(req.cfg)
             R = [R chk('qc.opts', A.qc_opts, l1_qc_opts(req.cfg))];
         end
+        % Record-level channel cutoffs (2026-12-03): a stamp that predates the field is compared
+        % as '' (no cutoff), so an L1 built before a cutoff was configured is refused.
+        for cf = {'pInvalidFrom', 'TInvalidFrom'}
+            rec = ''; if isfield(A, cf{1}), rec = A.(cf{1}); end
+            now = ''; if isfield(I, cf{1}) && isdatetime(I.(cf{1})) && ~isnat(I.(cf{1}))
+                now = char(string(datetime(I.(cf{1}), 'TimeZone', 'UTC'), 'yyyy-MM-dd''T''HH:mm:ss''Z''')); end
+            R = [R chk(cf{1}, rec, now)]; %#ok<AGROW>
+        end
         if isfield(A, 'coordSystem') && strcmp(A.coordSystem, 'XYZ') && isfield(I, 'heading') && isfinite(I.heading)
             R = [R chk('heading', field(A,'heading_deg'), I.heading)];
         end

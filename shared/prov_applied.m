@@ -57,6 +57,9 @@ function [applied, fallbacks] = prov_applied(level, S, instr)
         end
         q = getf(S, 'qc', struct());
         applied.qc_opts = getf(q, 'opts', NR);
+        cc = getf(q, 'channelCutoff', struct());
+        applied.pInvalidFrom = cut_str(getf(cc, 'pInvalidFrom', NaT));
+        applied.TInvalidFrom = cut_str(getf(cc, 'TInvalidFrom', NaT));
         if hasInstr && isfield(instr, 'doffp')   % a full build-time config, not the backfill's stub
             applied.rawFormat        = getf(instr, 'rawFormat', '');
             applied.clockSource      = getf(instr, 'clockSource', '');
@@ -134,3 +137,13 @@ function v = getf(s, f, default)
 end
 
 function s = ternary(c, a, b), if c, s = a; else, s = b; end, end
+
+function s = cut_str(c)
+% Record-level channel cutoff as text: '' when none (NaT), else ISO UTC.
+    if isdatetime(c) && isscalar(c) && ~isnat(c)
+        c = datetime(c, 'TimeZone', 'UTC');
+        s = char(string(c, 'yyyy-MM-dd''T''HH:mm:ss''Z'''));
+    else
+        s = '';
+    end
+end

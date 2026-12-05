@@ -6,6 +6,32 @@ What each change did to the published catalog, with measured sizes, is in
 catalog version. Changes before 2026-10-07 are recorded in `PIPELINE_NOTES.md`
 and the dated `docs/RESULTS_*.md` logs.
 
+## Unreleased (2026-12-03), record-level pressure and thermistor cutoffs; not committed
+
+- **New `instr.pInvalidFrom` / `instr.TInvalidFrom`** (scalar datetime, TimeZone 'UTC', source on
+  the config line). New `L1_raw_to_qc/l1_channel_cutoffs.m` turns them into per-sample masks and
+  fails closed on a cutoff with no TimeZone, a non-scalar cutoff, or a misspelled cutoff-like field.
+  `puv_channel_qc` takes the masks as an optional 8th argument and applies them to `valid_p` and
+  `valid_T` before anything derived from them (tilt trust, Tref, the c(T) fit, the sound-speed
+  rescale, `valid_joint`). `PUV_raw_process` stores what was applied at `PUV.qc.channelCutoff`;
+  `prov_applied` stamps `pInvalidFrom`/`TInvalidFrom` on L1, and `check_prov` refuses an L1 whose
+  stamp disagrees with the config. Why: the per-sample range gates pass the part of a dead
+  channel's wander that lands inside them. At TOR23W MOP586_10m they passed 316,436 dead pressure
+  and 108,468 dead temperature samples, which reached PUV.P, PUV.T, L2 `Tmean` and L3
+  `T_used`/`nu`/`ws`/`theta_cr`, and (through tilt trust) rotated some Phase A velocity with the
+  live, jittery tilt instead of the static one. Test: `validation/test_l1_channel_cutoff.m`
+  (15/15; its break cases, a cutoff one hour late and today's uncut behavior, fail as required).
+- **Applied to TOR23W MOP586_10m:** both cutoffs 2023-12-25 10:00 UTC, the hour the sensor block
+  failed in the raw `.sen` and `.dat` (evidence on the config line). Rebuilt L1 from raw, then L2,
+  L3, L4 and the TOR23W xspec, by `scripts/rebuild_tor23w10m_PTcutoff_2026_12_03.m` (gates fixed
+  before running, two post hoc gate corrections recorded in its header; log
+  `outputs/_logs/tor23w10m_PTcutoff_2026-12-03.log`). Change entry:
+  `docs/catalog_changes/2026-12-03_tor23w_10m_PT_cutoff.md` (pending, not pushed).
+- **Defect fixed in `PUV_raw_process`:** setting `beamStep` on one instrument of a config's struct
+  array (TOR23W MOP586_5m, 2026-11-14) gives every other instrument an empty `beamStep`, which
+  `merge_struct` could not take, so no other TOR23W instrument could be rebuilt at L1. Now skipped
+  when empty.
+
 ## Unreleased (2026-11-13), beam-step correction, hand-merged with `swart-amplitude-20261111`
 (which contains `tb-period-20261105`) per HLB's decision of 2026-11-13; not committed
 

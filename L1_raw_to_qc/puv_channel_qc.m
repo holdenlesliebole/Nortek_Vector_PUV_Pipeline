@@ -1,7 +1,8 @@
-function qc = puv_channel_qc(DAT, SEN, fs, pMed, cfg, qcOpts, label)
+function qc = puv_channel_qc(DAT, SEN, fs, pMed, cfg, qcOpts, label, force)
 %PUV_CHANNEL_QC  Per-channel QC decisions for one PUV record (channel decoupling).
 %
 %   qc = puv_channel_qc(DAT, SEN, fs, pMed, cfg, qcOpts, label)
+%   qc = puv_channel_qc(DAT, SEN, fs, pMed, cfg, qcOpts, label, force)
 %
 % Pure decision function: given the raw (untrimmed) DAT/SEN matrices and the pressure
 % reference pMed, it returns every per-sample QC decision the L1 pipeline makes, WITHOUT
@@ -24,6 +25,12 @@ function qc = puv_channel_qc(DAT, SEN, fs, pMed, cfg, qcOpts, label)
 %   qcOpts struct of thresholds (corrMin, Tvalid, TmaxDev, TrefHours, cFactorTol,
 %          offBedDbar)
 %   label  instrument label, for warning text
+%   force  (optional) struct from l1_channel_cutoffs: .p, .T [N x 1] logical, true = the
+%          channel is closed by a record-level cutoff (instr.pInvalidFrom / TInvalidFrom).
+%          Applied to valid_p and valid_T BEFORE anything derived from them (tilt trust,
+%          Tref, the c(T) fit, the rescale, valid_joint), so a dead thermistor sample that
+%          happens to read inside Tvalid is treated as dead everywhere. Absent or all false:
+%          identical to the 7-argument call. Added 2026-12-03 (test_l1_channel_cutoff).
 %
 % OUTPUT qc, a struct of per-sample (N x 1) fields and scalars:
 %   .valid_corr   min beam correlation >= corrMin
@@ -47,6 +54,11 @@ function qc = puv_channel_qc(DAT, SEN, fs, pMed, cfg, qcOpts, label)
 
 if nargin < 7, label = 'unknown'; end
 N = size(DAT,1);
+if nargin < 8 || isempty(force), force = struct('p', false(N,1), 'T', false(N,1)); end
+if numel(force.p) ~= N || numel(force.T) ~= N
+    error('puv_channel_qc:forceSize', '%s: cutoff masks have %d/%d samples, DAT has %d', ...
+        label, numel(force.p), numel(force.T), N);
+end
 
 %% --- tilt-variability QC (recomputed here so the function is self-contained) ---
 pitch_raw = SEN(:,12);  roll_raw = SEN(:,13);
@@ -78,12 +90,12 @@ if isfield(qcOpts,'maxJump') && isfinite(qcOpts.maxJump)
 else
     fastStep = false(size(Traw));
 end
-valid_T = phys & ~fastStep;
+valid_T = phys & ~fastStep & ~force.T(:);     % record-level thermistor cutoff (2026-12-03)
 tilt_trusted = valid_T;
 
 %% --- per-channel masks ---
 valid_corr = min(DAT(:,12:14), [], 2) >= qcOpts.corrMin;
-valid_p    = DAT(:,15) >= pMed/2 & DAT(:,15) <= pMed*2;
+valid_p    = DAT(:,15) >= pMed/2 & DAT(:,15) <= pMed*2 & ~force.p(:);   % + record-level cutoff
 % Off-bed pressure: descent at deployment, ascent at recovery, a frame knocked loose.
 % The [pMed/2, 2*pMed] bounds pass a descent once it is half-way down (SIO24A's first
 % ~60 s, 3.1 -> 6.2 dBar at a 6.2 dBar site). A 10-s mean (averages most wave motion)

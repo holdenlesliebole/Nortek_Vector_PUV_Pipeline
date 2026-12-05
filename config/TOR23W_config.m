@@ -121,6 +121,19 @@ function cfg = TOR23W_config()
     % one-hour segment (02:00-03:00) whole. Paper_2/docs/RESULTS_puv_alt_rerun_2026-11-19.md;
     % rebuild scripts/rebuild_tor23w10m_cutoff_2026_11_19.m.
     cfg.instruments(k).velInvalidFrom = datetime(2023,12,30,3,0,0, 'TimeZone', 'UTC');
+    % Pressure and thermistor cutoffs (2026-12-03; L1_raw_to_qc/l1_channel_cutoffs.m). The
+    % sensor block failed in the 10:00 UTC hour of 2023-12-25, both channels at once, from the
+    % raw files (instrument clock = L1 time, no offset): .sen temperature hourly range
+    % 17.49-17.52 C at 09:00, then -7.00 to 40.98 C from 10:00 (battery 14.4 -> 15.3 V);
+    % .dat pressure 8.76-9.97 dBar at 09:00, then 0 to 318.6 dBar, 79% outside
+    % [pMed/2, 2 pMed] in the 10:00 hour and 40-100% in every hour after. The per-sample
+    % gates had passed 7.8% of the dead pressure and 2.1% of the dead temperature
+    % (Paper_2/docs/RESULTS_nearbed_followup_2026-11-22.md, Test 6 follow-up). Rule, as for
+    % velInvalidFrom: the cutoff is the start of the L2 hour holding the first failed minute,
+    % so the last good segment (09:00-10:00) stays whole. Rebuild:
+    % scripts/rebuild_tor23w10m_PTcutoff_2026_12_03.m.
+    cfg.instruments(k).pInvalidFrom   = datetime(2023,12,25,10,0,0, 'TimeZone', 'UTC');
+    cfg.instruments(k).TInvalidFrom   = datetime(2023,12,25,10,0,0, 'TimeZone', 'UTC');
 
     % ---- MOP 586, 15m ----
     % Deployed 11/14/2023 - 02/13/2024

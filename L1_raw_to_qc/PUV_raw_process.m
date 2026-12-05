@@ -561,7 +561,16 @@ function PUV = PUV_raw_process(instr, cfg)
     %
     % All of these decisions are made in puv_channel_qc.m (a pure, tested function). This
     % block only APPLIES them to DAT/SEN. See test_puv_channel_qc.m.
-    qc = puv_channel_qc(DAT, SEN, fs, pMed, cfg, qcOpts, instr.label);
+    % Record-level channel cutoffs (2026-12-03): instr.pInvalidFrom / instr.TInvalidFrom close a
+    % pressure or thermistor channel from a known failure time. Per-sample range gates pass the
+    % part of a dead channel's wander that lands inside them (TOR23W MOP586_10m: 7.8% of dead
+    % pressure, 2.1% of dead temperature). See l1_channel_cutoffs.m, test_l1_channel_cutoff.m.
+    [chCut, chCutInfo] = l1_channel_cutoffs(full_date(:), instr);
+    if chCutInfo.nP > 0 || chCutInfo.nT > 0
+        fprintf('  Channel cutoffs: pressure %d samples from %s; thermistor %d samples from %s\n', ...
+            chCutInfo.nP, string(chCutInfo.pInvalidFrom), chCutInfo.nT, string(chCutInfo.TInvalidFrom));
+    end
+    qc = puv_channel_qc(DAT, SEN, fs, pMed, cfg, qcOpts, instr.label, chCut);
     valid_vel   = qc.valid_vel;    valid_p     = qc.valid_p;
     valid_tilt  = qc.valid_tilt;   valid_joint = qc.valid_joint;
     valid_T     = qc.valid_T;      tilt_trusted = qc.tilt_trusted;
@@ -626,8 +635,10 @@ function PUV = PUV_raw_process(instr, cfg)
     %   approximate, so they are stamped 'excluded_ENU' and left as recorded.
     %   Decimated records are excluded: the FIR decimation smears a step.
     bsOpts = struct('enable', true);
-    if isfield(cfg, 'beamStep'),   bsOpts = merge_struct(bsOpts, cfg.beamStep);   end
-    if isfield(instr, 'beamStep'), bsOpts = merge_struct(bsOpts, instr.beamStep); end
+    % ~isempty: setting beamStep on one instrument of a struct array gives every other
+    % instrument an empty beamStep (TOR23W since 2026-11-13), which merge_struct cannot take.
+    if isfield(cfg, 'beamStep')   && ~isempty(cfg.beamStep),   bsOpts = merge_struct(bsOpts, cfg.beamStep);   end
+    if isfield(instr, 'beamStep') && ~isempty(instr.beamStep), bsOpts = merge_struct(bsOpts, instr.beamStep); end
     isDecimated = isfield(instr, 'decimateTo') && ~isempty(instr.decimateTo);
     nT = size(DAT, 1);
     beamstep = struct('status', '', 'k', zeros(nT, 3, 'int8'), ...
@@ -870,6 +881,7 @@ function PUV = PUV_raw_process(instr, cfg)
     PUV.qc.vel_rotation_static = vel_rotation_static;  % logical
     PUV.qc.Tref                = Tref;
     PUV.qc.opts                = qcOpts;
+    PUV.qc.channelCutoff       = chCutInfo;            % record-level P/T cutoffs applied (NaT = none)
     % Beam-step correction (2026-11-13). vel_beamstep_k(j,i) = offset removed from
     % beam i at sample j, in units of beamstep.Delta (m/s): 0 on untouched samples.
     % vel_beamstep_unconfirmed marks step-like runs left UNCHANGED (not closed by
